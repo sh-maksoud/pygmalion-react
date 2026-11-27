@@ -1,0 +1,105 @@
+:root {
+  --bg-body: #FAF7F2;
+  --bg-card: #FFFFFF;
+  --bg-soft: #F3ECE0;
+  --text-primary: #1E1B18;
+  --text-secondary: #57534E;
+  --border-color: rgba(107, 29, 47, 0.14);
+  --accent-burgundy: #6B1D2F;
+  --accent-gold: #C59B27;
+}
+
+html.dark {
+  --bg-body: #121013;
+  --bg-card: #1C181E;
+  --bg-soft: #262029;
+  --text-primary: #F5F2EB;
+  --text-secondary: #B8B0A4;
+  --border-color: rgba(197, 155, 39, 0.22);
+  --accent-burgundy: #A8324E;
+  --accent-gold: #D9AF3B;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-body);
+    color: var(--text-primary);
+    font-family: 'Cairo', 'Inter', sans-serif;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    overflow-x: hidden;
+  }
+}
+
+@layer components {
+  .card-box {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 1.1rem;
+    box-shadow: 0 8px 24px -8px rgba(30, 27, 24, 0.08);
+  }
+
+  .soft-box {
+    background-color: var(--bg-soft);
+    border: 1px solid var(--border-color);
+    border-radius: 0.9rem;
+  }
+
+  .active-reading-para {
+    outline: 2px solid #C59B27;
+    background-color: rgba(197, 155, 39, 0.13);
+    transform: scale(1.004);
+    transition: all 0.25s ease;
+  }
+
+  .thin-scroll::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
+  }
+  .thin-scroll::-webkit-scrollbar-thumb {
+    background: rgba(107, 29, 47, 0.35);
+    border-radius: 999px;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in {
+    animation: fadeIn 0.24s ease-out forwards;
+  }
+
+  .scene-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.75rem;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.75rem;
+    background: #6B1D2F;
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.875rem;
+    box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .toast-visible {
+    opacity: 1;
+  }
+}
