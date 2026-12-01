@@ -4,6 +4,9 @@ import { VOCABULARY } from '../data/vocabulary.js';
 import { BOOK_ACTIVITIES } from '../data/bookActivities.js';
 import { EXTRA_QUESTIONS } from '../data/questions.js';
 import SceneIllustration from '../components/SceneIllustration.jsx';
+import VideoTab from '../video/ChapterVideo.jsx';
+import SheetTab from './SheetTab.jsx';
+import { SHEET } from '../data/sheet.js';
 import ReaderTab from './episode/ReaderTab.jsx';
 import ExplainTab from './episode/ExplainTab.jsx';
 import BookQuestionsTab from './episode/BookQuestionsTab.jsx';
@@ -16,8 +19,12 @@ export default function EpisodeWorkspace() {
   const questions = EXTRA_QUESTIONS.filter((q) => q.ep === ep.num);
   const words = VOCABULARY.filter((v) => v.ep === ep.num);
 
+  const sheet = SHEET.find((c) => c.num === ep.num);
+
   const subTabs = [
+    { id: 'video', label: '🎬 فيديو الفصل' },
     { id: 'reader', label: '📖 النص الكامل والصوت والترجمة' },
+    ...(sheet ? [{ id: 'sheet', label: '📝 أسئلة الشيت' }] : []),
     { id: 'explain', label: '💡 الشرح والتحليل اللغوي' },
     { id: 'bookQs', label: '📚 حل جميع أسئلة الكتاب للدرس' },
     { id: 'extraQuiz', label: `✍️ تدريبات إضافية (${questions.length} سؤال)` },
@@ -73,12 +80,14 @@ export default function EpisodeWorkspace() {
               </span>
             </div>
           </div>
-          <div>
-            <SceneIllustration epNum={ep.num} title={ep.titleAr} />
-          </div>
+          {epSubTab !== 'video' && (
+            <div>
+              <SceneIllustration epNum={ep.num} title={ep.titleAr} />
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-5 pt-4 border-t border-stone-200 dark:border-stone-800">
+        <div className="sub-tabs gap-2 mt-5 pt-4 border-t border-stone-200 dark:border-stone-800">
           {subTabs.map((t) => (
             <button
               key={t.id}
@@ -93,7 +102,9 @@ export default function EpisodeWorkspace() {
         </div>
       </div>
 
+      {epSubTab === 'video' && <VideoTab key={ep.num} episode={ep} />}
       {epSubTab === 'reader' && <ReaderTab episode={ep} />}
+      {epSubTab === 'sheet' && sheet && <SheetTab key={ep.num} data={sheet} />}
       {epSubTab === 'explain' && <ExplainTab episode={ep} words={words} />}
       {epSubTab === 'bookQs' && <BookQuestionsTab episodeNum={ep.num} section={BOOK_ACTIVITIES[ep.num]} />}
       {epSubTab === 'extraQuiz' && <ExtraQuizTab episode={ep} questions={questions} />}

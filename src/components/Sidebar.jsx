@@ -6,7 +6,7 @@ export default function Sidebar() {
 
   return (
     <aside className={`${menuOpen ? 'block' : 'hidden'} lg:block lg:col-span-3 space-y-4`}>
-      <div className="card-box p-4 sticky top-4 space-y-3">
+      <div className="card-box p-4 side-sticky space-y-3">
         <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-2.5">
           <span className="font-extrabold text-sm text-burgundy dark:text-amber-300">📑 فهرس الحلقات (1–13)</span>
           <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-goldSoft dark:bg-stone-800">

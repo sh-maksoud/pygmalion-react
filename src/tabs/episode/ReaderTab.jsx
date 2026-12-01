@@ -1,4 +1,5 @@
 import { useApp } from '../../context.js';
+import Words from '../../components/Words.jsx';
 import AudioToolbar from '../../components/AudioToolbar.jsx';
 
 const VIEW_MODES = [
@@ -10,6 +11,8 @@ const VIEW_MODES = [
 export default function ReaderTab({ episode: ep }) {
   const { viewMode, setViewMode, speech, selectEpisode, setMainTab } = useApp();
   const total = ep.paragraphs.length;
+  const sourceOf = (idx) => `para-${ep.num}-${idx}`;
+  const isMine = (idx) => speech.source === sourceOf(idx);
 
   return (
     <div className="space-y-4">
@@ -32,6 +35,8 @@ export default function ReaderTab({ episode: ep }) {
         </div>
       </div>
 
+      <div className="text-xs opacity-75 px-1">💡 قف بالمؤشر على أي كلمة إنجليزية (أو المسها) لتظهر ترجمتها ونطقها.</div>
+
       <div className="space-y-3">
         {ep.paragraphs.map((p, idx) => (
           <div
@@ -45,12 +50,14 @@ export default function ReaderTab({ episode: ep }) {
               </span>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => speech.speak(p.en, `فقرة ${idx + 1}`, idx)}
-                  className="px-3 py-1.5 rounded-lg bg-burgundy text-white text-xs font-bold hover:bg-burgundyDark transition flex items-center gap-1"
+                  onClick={() => (isMine(idx) ? speech.togglePause() : speech.speak(p.en, `فقرة ${idx + 1}`, idx, { source: sourceOf(idx) }))}
+                  className="px-3 py-1.5 rounded-lg bg-burgundy text-white text-xs font-bold hover:bg-burgundyDark transition"
                 >
-                  <span>🔊</span>
-                  <span>نطق الفقرة</span>
+                  {!isMine(idx) ? '🔊 نطق الفقرة' : speech.isPaused ? '▶️ استئناف' : '⏸️ إيقاف مؤقت'}
                 </button>
+                {isMine(idx) && (
+                  <button onClick={speech.stop} className="px-2.5 py-1.5 rounded-lg bg-stone-700 text-white text-xs font-bold">⏹️ إيقاف</button>
+                )}
                 <button
                   onClick={() => speech.playEpisode(ep, idx)}
                   className="px-2.5 py-1.5 rounded-lg soft-box text-xs font-bold hover:border-royalGold transition"
@@ -63,12 +70,12 @@ export default function ReaderTab({ episode: ep }) {
 
             {viewMode === 'split' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div dir="ltr" className="font-en text-base leading-relaxed text-left md:border-r md:pr-4 border-stone-200 dark:border-stone-800">{p.en}</div>
+                <div dir="ltr" className="font-en text-base leading-relaxed text-left md:border-r md:pr-4 border-stone-200 dark:border-stone-800"><Words text={p.en} ep={ep.num} contextAr={p.ar} /></div>
                 <div className="text-base leading-relaxed text-stone-800 dark:text-stone-200">{p.ar}</div>
               </div>
             ) : (
               <>
-                <div dir="ltr" className="font-en text-base md:text-lg leading-relaxed text-left">{p.en}</div>
+                <div dir="ltr" className="font-en text-base md:text-lg leading-relaxed text-left"><Words text={p.en} ep={ep.num} contextAr={p.ar} /></div>
                 {viewMode !== 'enOnly' && (
                   <div className="mt-3 pt-3 border-t border-dashed border-stone-300 dark:border-stone-700 text-base leading-relaxed text-stone-700 dark:text-stone-300">
                     {p.ar}

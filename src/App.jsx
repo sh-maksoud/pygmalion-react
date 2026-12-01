@@ -5,6 +5,8 @@ import { useSpeech } from './hooks/useSpeech.js';
 import { BOOK_ACTIVITIES } from './data/bookActivities.js';
 import { EXTRA_QUESTIONS } from './data/questions.js';
 import { pickExamQuestions, scrollToTop } from './utils.js';
+import { ChapterBar, ScrollTopButton } from './components/NavControls.jsx';
+import { WordPopoverProvider } from './components/Words.jsx';
 import Header from './components/Header.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import Toast from './components/Toast.jsx';
@@ -19,7 +21,7 @@ const newExam = () => ({ questions: pickExamQuestions(EXTRA_QUESTIONS), answers:
 export default function App() {
   const [mainTab, setTab] = useState('episodes'); // intro | episodes | vocab | bookAll | finalExam
   const [selectedEp, setSelectedEp] = useState(1);
-  const [epSubTab, setSubTab] = useState('reader'); // reader | explain | bookQs | extraQuiz
+  const [epSubTab, setSubTab] = useState('video'); // video | reader | explain | bookQs | extraQuiz
   const [viewMode, setViewMode] = useState('stacked'); // stacked | split | enOnly
   const [darkMode, setDarkMode] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,23 +45,51 @@ export default function App() {
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
 
-  const setMainTab = (tab) => {
+  // سجل التنقل: يعمل مع زر «رجوع» في الموقع وزر الرجوع في المتصفح
+  const [depth, setDepth] = useState(0);
+
+  const apply = (view) => {
     speech.stop();
-    setTab(tab);
+    setTab(view.tab);
+    setSelectedEp(view.ep);
+    setSubTab(view.sub);
     setMenuOpen(false);
+  };
+
+  const navigate = (patch) => {
+    const view = { tab: mainTab, ep: selectedEp, sub: epSubTab, ...patch };
+    if (view.tab !== mainTab || view.ep !== selectedEp || view.sub !== epSubTab) {
+      window.history.pushState({ view, depth: depth + 1 }, '');
+      setDepth(depth + 1);
+    }
+    apply(view);
+  };
+
+  const applyRef = useRef(apply);
+  applyRef.current = apply;
+  useEffect(() => {
+    window.history.replaceState({ view: { tab: 'episodes', ep: 1, sub: 'video' }, depth: 0 }, '');
+    const onPop = (e) => {
+      if (!e.state?.view) return;
+      applyRef.current(e.state.view);
+      setDepth(e.state.depth);
+      scrollToTop();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const setMainTab = (tab) => {
+    navigate({ tab });
     scrollToTop();
   };
 
   const selectEpisode = (num) => {
-    setMainTab('episodes');
-    setSelectedEp(num);
-    setSubTab('reader');
+    navigate({ tab: 'episodes', ep: num, sub: 'video' });
+    scrollToTop();
   };
 
-  const setEpSubTab = (sub) => {
-    speech.stop();
-    setSubTab(sub);
-  };
+  const setEpSubTab = (sub) => navigate({ sub });
 
   const toggleEpisodeCompleted = (num) => {
     const done = progress.completedEpisodes.includes(num);
@@ -105,12 +135,15 @@ export default function App() {
     darkMode, setDarkMode, menuOpen, setMenuOpen, vocab, setVocab, bookFilter, setBookFilter,
     revealed, toggleAnswer, revealSections, exam, setExam, newExam: () => setExam(newExam()),
     progress, toggleEpisodeCompleted, setQuizAnswer, resetEpisodeQuiz, speech,
+    canGoBack: depth > 0, goBack: () => window.history.back(),
   };
 
   return (
     <AppContext.Provider value={app}>
+      <WordPopoverProvider>
       <div className="app-shell">
         <Header />
+        <ChapterBar />
         <div className="max-w-7xl w-full mx-auto px-4 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
           <Sidebar />
           <main className="lg:col-span-9 min-w-0">
@@ -125,6 +158,8 @@ export default function App() {
           Pygmalion Interactive Study Academy — George Bernard Shaw • Full Verbatim Text, UK Pronunciation, Arabic Translation & Complete Answer Key
         </footer>
       </div>
+      <ScrollTopButton />
+      </WordPopoverProvider>
       <Toast {...toast} />
     </AppContext.Provider>
   );
