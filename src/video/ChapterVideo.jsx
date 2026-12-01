@@ -15,6 +15,7 @@ export default function ChapterVideo({ episode: ep }) {
   const [showEn, setShowEn] = useState(true);
   const [showAr, setShowAr] = useState(true);
   const boxRef = useRef(null);
+  const enRef = useRef(null);
 
   const source = `video-${ep.num}`;
   const mine = speech.source === source && speech.isPlaying;
@@ -29,8 +30,17 @@ export default function ChapterVideo({ episode: ep }) {
     const id = timeline[i].speaker;
     return CAST[id] ? { male: CAST[id].male, pitch: CAST[id].pitch } : undefined;
   };
-  const playAt = (i) => speech.playEpisode(ep, i, { source, roleFor, onDone: () => setIndex(0) });
-  const toggle = () => (mine ? speech.togglePause() : playAt(index));
+  // عند التشغيل يتحرك الفيديو ليملأ الشاشة تحت القوائم الثابتة
+  const reveal = () => boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const playAt = (i) => {
+    reveal();
+    speech.playEpisode(ep, i, { source, roleFor, onDone: () => setIndex(0) });
+  };
+  const toggle = () => {
+    if (!mine) return playAt(index);
+    if (speech.isPaused) reveal();
+    return speech.togglePause();
+  };
   const jump = (i) => {
     const next = Math.max(0, Math.min(total - 1, i));
     const wasPlaying = playing;
@@ -47,6 +57,19 @@ export default function ChapterVideo({ episode: ep }) {
   const speakerName = speaker === 'all' ? 'الجميع' : CAST[speaker]?.ar;
   const talking = playing && speech.isQuote;
 
+  // تظليل الجملة المنطوقة داخل الفقرة
+  const now = mine ? parts[speech.partIdx]?.text : '';
+  const at = now ? paragraph.en.indexOf(now) : -1;
+  const words = (text) => <Words text={text} ep={ep.num} />;
+
+  useEffect(() => {
+    const pane = enRef.current;
+    if (!pane) return;
+    const mark = pane.querySelector('mark');
+    pane.scrollTop = mark ? mark.offsetTop - pane.offsetTop - 8 : 0;
+    if (!mark && pane.nextElementSibling) pane.nextElementSibling.scrollTop = 0;
+  }, [index, speech.partIdx, showEn]);
+
   return (
     <div className="space-y-3 fade-in">
       <div className="video-box card-box" ref={boxRef}>
@@ -55,12 +78,6 @@ export default function ChapterVideo({ episode: ep }) {
           <div className="video-title" dir="ltr">{ep.titleEn}</div>
           {!playing && (
             <button className="video-play" onClick={toggle} aria-label="تشغيل">▶</button>
-          )}
-          {showEn && (
-            <div className="video-caption" dir="ltr" aria-live="off">
-              {mine && speaker && speech.isQuote && <b>{speaker === 'all' ? 'All' : CAST[speaker].en}: </b>}
-              <Words text={(mine && parts[speech.partIdx]?.text) || parts[0].text} ep={ep.num} contextAr={paragraph.ar} />
-            </div>
           )}
         </div>
 
@@ -77,11 +94,17 @@ export default function ChapterVideo({ episode: ep }) {
         <div className="video-subs">
           <div className="video-speaker">🎙️ {speakerName || 'الراوي'}</div>
           {showEn && (
-            <p dir="ltr" className="font-en video-en">
-              <Words text={paragraph.en} ep={ep.num} contextAr={paragraph.ar} />
-            </p>
+            <div ref={enRef} dir="ltr" className="font-en video-en">
+              {at === -1 ? words(paragraph.en) : (
+                <>
+                  {words(paragraph.en.slice(0, at))}
+                  <mark>{words(now)}</mark>
+                  {words(paragraph.en.slice(at + now.length))}
+                </>
+              )}
+            </div>
           )}
-          {showAr && <p className="video-ar">{paragraph.ar}</p>}
+          {showAr && <div className="video-ar">{paragraph.ar}</div>}
         </div>
       </div>
 

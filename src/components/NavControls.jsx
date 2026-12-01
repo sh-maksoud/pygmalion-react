@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context.js';
 import { EPISODES } from '../data/episodes.js';
 
@@ -6,6 +6,15 @@ import { EPISODES } from '../data/episodes.js';
 export function ChapterBar() {
   const { mainTab, selectedEp, selectEpisode, canGoBack, goBack } = useApp();
   const active = mainTab === 'episodes' ? selectedEp : 0;
+  const barRef = useRef(null);
+
+  useEffect(() => {
+    const save = () => document.documentElement.style.setProperty('--bar-h', `${barRef.current.offsetHeight}px`);
+    const observer = new ResizeObserver(save);
+    observer.observe(barRef.current);
+    save();
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const el = document.querySelector('.chapter-chips .on');
@@ -13,7 +22,7 @@ export function ChapterBar() {
   }, [active]);
 
   return (
-    <div className="chapter-bar">
+    <div className="chapter-bar" ref={barRef}>
       <div className="chapter-bar-inner">
         <button className="bar-btn back" onClick={goBack} disabled={!canGoBack}>→ رجوع</button>
         <select value={active} onChange={(e) => selectEpisode(Number(e.target.value))} aria-label="اختيار الفصل">

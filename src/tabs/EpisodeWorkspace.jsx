@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useApp } from '../context.js';
 import { EPISODES } from '../data/episodes.js';
 import { VOCABULARY } from '../data/vocabulary.js';
@@ -13,7 +14,7 @@ import BookQuestionsTab from './episode/BookQuestionsTab.jsx';
 import ExtraQuizTab from './episode/ExtraQuizTab.jsx';
 
 export default function EpisodeWorkspace() {
-  const { selectedEp, selectEpisode, epSubTab, setEpSubTab, progress, toggleEpisodeCompleted } = useApp();
+  const { selectedEp, epSubTab, setEpSubTab, progress, toggleEpisodeCompleted } = useApp();
   const ep = EPISODES.find((e) => e.num === selectedEp) || EPISODES[0];
   const isDone = progress.completedEpisodes.includes(ep.num);
   const questions = EXTRA_QUESTIONS.filter((q) => q.ep === ep.num);
@@ -21,40 +22,41 @@ export default function EpisodeWorkspace() {
 
   const sheet = SHEET.find((c) => c.num === ep.num);
 
+  const tabsRef = useRef(null);
+  useEffect(() => {
+    const save = () => document.documentElement.style.setProperty('--tabs-h', `${tabsRef.current.offsetHeight}px`);
+    const observer = new ResizeObserver(save);
+    observer.observe(tabsRef.current);
+    save();
+    return () => observer.disconnect();
+  }, []);
+
+  const openSubTab = (id) => {
+    setEpSubTab(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const subTabs = [
-    { id: 'video', label: '🎬 فيديو الفصل' },
-    { id: 'reader', label: '📖 النص الكامل والصوت والترجمة' },
-    ...(sheet ? [{ id: 'sheet', label: '📝 أسئلة الشيت' }] : []),
-    { id: 'explain', label: '💡 الشرح والتحليل اللغوي' },
-    { id: 'bookQs', label: '📚 حل جميع أسئلة الكتاب للدرس' },
-    { id: 'extraQuiz', label: `✍️ تدريبات إضافية (${questions.length} سؤال)` },
+    { id: 'video', label: '🎬 فيديو الفصل', short: '🎬 الفيديو' },
+    { id: 'reader', label: '📖 النص الكامل والصوت والترجمة', short: '📖 النص والصوت' },
+    ...(sheet ? [{ id: 'sheet', label: '📝 أسئلة الشيت', short: '📝 الشيت' }] : []),
+    { id: 'explain', label: '💡 الشرح والتحليل اللغوي', short: '💡 الشرح' },
+    { id: 'bookQs', label: '📚 حل جميع أسئلة الكتاب للدرس', short: '📚 أسئلة الكتاب' },
+    { id: 'extraQuiz', label: `✍️ تدريبات إضافية (${questions.length})`, short: `✍️ تدريبات (${questions.length})` },
   ];
 
   return (
     <div className="space-y-5 fade-in">
-      <div className="card-box p-3">
-        <div className="flex items-center justify-between mb-2 px-1">
-          <span className="text-xs font-extrabold text-burgundy dark:text-amber-300">اختر الحلقة / الدرس (1 إلى 13):</span>
-          <span className="text-xs opacity-75">المكتمل: {progress.completedEpisodes.length} / 13</span>
-        </div>
-        <div className="flex gap-2 overflow-x-auto thin-scroll pb-1">
-          {EPISODES.map((item) => (
-            <button
-              key={item.num}
-              onClick={() => selectEpisode(item.num)}
-              className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
-                item.num === ep.num
-                  ? 'bg-burgundy text-white border-burgundy shadow'
-                  : 'bg-parchmentMuted/70 dark:bg-stone-900 border-stone-200 dark:border-stone-800 hover:border-royalGold'
-              }`}
-            >
-              <span>{progress.completedEpisodes.includes(item.num) ? '✅' : `درس ${item.num}`}</span>
-              <span className="font-en" dir="ltr">{item.titleEn.replace(/^\d+\.\s*/, '')}</span>
-            </button>
-          ))}
-        </div>
+      <div className="ep-tabs" ref={tabsRef}>
+        {subTabs.map((t) => (
+          <button key={t.id} onClick={() => openSubTab(t.id)} className={epSubTab === t.id ? 'on' : ''}>
+            <span className="long">{t.label}</span>
+            <span className="short">{t.short}</span>
+          </button>
+        ))}
       </div>
 
+      {epSubTab !== 'video' && (
       <div className="card-box p-5">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
           <div className="lg:col-span-2 space-y-2">
@@ -80,29 +82,19 @@ export default function EpisodeWorkspace() {
               </span>
             </div>
           </div>
-          {epSubTab !== 'video' && (
-            <div>
-              <SceneIllustration epNum={ep.num} title={ep.titleAr} />
-            </div>
-          )}
-        </div>
-
-        <div className="sub-tabs gap-2 mt-5 pt-4 border-t border-stone-200 dark:border-stone-800">
-          {subTabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setEpSubTab(t.id)}
-              className={`p-3 rounded-xl text-xs md:text-sm font-extrabold border transition text-center ${
-                epSubTab === t.id ? 'bg-burgundy text-white border-burgundy shadow' : 'soft-box hover:border-royalGold'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+          <div className="hidden lg:block">
+            <SceneIllustration epNum={ep.num} title={ep.titleAr} />
+          </div>
         </div>
       </div>
+      )}
 
-      {epSubTab === 'video' && <VideoTab key={ep.num} episode={ep} />}
+      {epSubTab === 'video' && <>
+          <VideoTab key={ep.num} episode={ep} />
+          <button onClick={() => toggleEpisodeCompleted(ep.num)} className="px-4 py-2 rounded-xl text-xs font-bold soft-box">
+            {isDone ? '✅ تم إتمام دراسة هذا الدرس' : '☑️ تحديد الدرس كمكتمل'}
+          </button>
+        </>}
       {epSubTab === 'reader' && <ReaderTab episode={ep} />}
       {epSubTab === 'sheet' && sheet && <SheetTab key={ep.num} data={sheet} />}
       {epSubTab === 'explain' && <ExplainTab episode={ep} words={words} />}
